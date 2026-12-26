@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="{{LANG}}">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{TITLE}}</title>
+<style>
+  :root { color-scheme: light; --page: #f7f6f3; --card: #fff; --ink: #2c2b29; --soft: #75726c; --edge: #0000001a }
+  :root[data-theme=dark] { color-scheme: dark; --page: #181818; --card: #2a2a2a; --ink: #ecebe8; --soft: #9b9892; --edge: #ffffff1f }
+  * { box-sizing: border-box }
+  body { margin: 0; min-height: 100vh; background: var(--page); color: var(--ink); font: 15px/1.6 system-ui, "PingFang SC", "Microsoft YaHei", sans-serif }
+  main { max-width: 760px; margin: 0 auto; padding: 48px 20px 64px }
+  h1 { font-size: 24px; margin: 0 }
+  .stage { position: relative; padding-top: 220px }
+  #buddy { position: absolute; right: 24px }
+  textarea { display: block; width: 100%; height: 112px; padding: 16px 18px; border: 0; border-radius: 16px; resize: none; background: var(--card); color: inherit; font: inherit; box-shadow: 0 1px 2px var(--edge), 0 6px 24px var(--edge) }
+  textarea:focus-visible, button:focus-visible, input:focus-visible { outline: 2px solid #5b8fc9; outline-offset: 2px }
+  .bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 20px }
+  button { min-height: 36px; padding: 0 14px; border: 0; border-radius: 10px; background: var(--card); color: inherit; font: inherit; cursor: pointer; box-shadow: 0 1px 2px var(--edge) }
+  input[type=range] { flex: 1 1 180px; accent-color: #3a6fae }
+  output { color: var(--soft); min-width: 72px; font-variant-numeric: tabular-nums }
+</style>
+<main>
+  <h1>{{TITLE}}</h1>
+  <div class="stage"><div id="buddy"></div><textarea id="box" aria-label="Text"></textarea></div>
+  <div class="bar">
+    <button id="run"></button><input id="at" type="range" min="0" step="1"><output id="now"></output>
+    <button id="size"></button><button id="theme"></button>
+  </div>
+</main>
+<script>{{ENGINE}}</script>
+<script>{{BUDDY}}</script>
+<script>
+  const zh = document.documentElement.lang.startsWith('zh'), t = (a, b) => zh ? a : b, $ = id => document.getElementById(id)
+  let scale = 1, player, on = true
+  $('box').placeholder = t('在这里打字，小人会停在休息动作里；清空后继续', 'Type here: the buddy stays in its rest loop until the box is empty')
+  function show() {
+    const f = player ? player.frame : 0
+    if (player) player.destroy()
+    player = PixelBuddy.mount($('buddy'), Buddy, { scale })
+    player.seek(f); on ? player.play() : player.pause(); player.hold($('box').value)
+    $('buddy').style.top = 220 - Buddy.GY * scale + 'px' // the GY row meets the top edge of the box
+    $('size').textContent = scale + '×'
+  }
+  function labels() { $('run').textContent = on ? t('暂停', 'Pause') : t('播放', 'Play'); $('theme').textContent = document.documentElement.dataset.theme ? t('浅色', 'Light') : t('深色', 'Dark') }
+  $('at').max = Buddy.TL - 1; $('at').setAttribute('aria-label', t('帧', 'Frame'))
+  $('run').onclick = () => { on = !on; on ? player.play() : player.pause(); labels() }
+  $('at').oninput = e => { on = false; player.pause(); player.seek(+e.target.value); labels() }
+  $('size').onclick = () => { scale = scale % 3 + 1; show() }
+  $('theme').onclick = () => { const r = document.documentElement; r.dataset.theme ? delete r.dataset.theme : r.dataset.theme = 'dark'; labels() }
+  $('box').oninput = e => player.hold(e.target.value)
+  setInterval(() => { $('now').textContent = player.frame + ' / ' + Buddy.TL; if (on) $('at').value = player.frame }, 80)
+  show(); labels()
+</script>
+</html>
